@@ -1,0 +1,77 @@
+[
+    {
+        "title":  "Advance Payment",
+        "text":  "A 50% advance payment of the total agreed project value, including applicable taxes, is required upon acceptance of the estimate or project proposal.",
+        "enabled":  true
+    },
+    {
+        "title":  "Project Commencement",
+        "text":  "Project work will commence only after receipt of the agreed advance payment and the necessary project information, content and materials from the client.",
+        "enabled":  true
+    },
+    {
+        "title":  "Refund Policy",
+        "text":  "Advance payments are non-refundable after project confirmation, except where otherwise required by applicable law or expressly agreed in writing.",
+        "enabled":  true
+    },
+    {
+        "title":  "Final Payment",
+        "text":  "The remaining outstanding balance must be paid before the final project delivery, website launch, application deployment, release of source files or project handover, unless otherwise agreed in writing.",
+        "enabled":  true
+    },
+    {
+        "title":  "Project Scope",
+        "text":  "The agreed project price covers only the services, features and deliverables specifically mentioned in the accepted estimate or project agreement.",
+        "enabled":  true
+    },
+    {
+        "title":  "Additional Requirements",
+        "text":  "Any additional features, pages, services, modifications or functionality outside the agreed project scope will be separately quoted and charged.",
+        "enabled":  true
+    },
+    {
+        "title":  "Revisions and Modifications",
+        "text":  "Revisions are limited to the number agreed upon at the time of project confirmation. Additional revisions, major design changes or modifications beyond the agreed scope may incur additional charges.",
+        "enabled":  true
+    },
+    {
+        "title":  "Project Timeline",
+        "text":  "Project delivery timelines depend on timely submission of content, information, feedback and approvals by the client. Delays caused by late client responses may extend the delivery schedule.",
+        "enabled":  true
+    },
+    {
+        "title":  "Client Responsibilities",
+        "text":  "The client is responsible for providing accurate business information, content, images, brand assets, required access and necessary approvals. The client must have appropriate rights to the materials supplied.",
+        "enabled":  true
+    },
+    {
+        "title":  "Project Cancellation",
+        "text":  "If the client cancels the project after confirmation or commencement, the advance payment will be handled according to the refund policy. Additional charges may apply for work completed beyond the advance amount, subject to the agreed project terms and applicable law.",
+        "enabled":  true
+    },
+    {
+        "title":  "Third-Party Charges",
+        "text":  "Domain registration, hosting, premium themes, plugins, paid software, stock assets, third-party APIs and subscription charges are not included unless specifically mentioned in the accepted estimate.",
+        "enabled":  true
+    },
+    {
+        "title":  "Maintenance \u0026 Support",
+        "text":  "The initial support duration will depend on the plan selected by the client and the terms specified in the accepted estimate or project agreement. Any additional support, maintenance, updates or modifications beyond the included support period will be charged separately, as applicable.",
+        "enabled":  true
+    },
+    {
+        "title":  "Ownership and Intellectual Property",
+        "text":  "Ownership of agreed final deliverables will be transferred to the client upon receipt of full payment, subject to applicable licensing restrictions, third-party rights and the agreed project terms.",
+        "enabled":  true
+    },
+    {
+        "title":  "Applicable Taxes",
+        "text":  "GST and other applicable statutory taxes will be charged according to prevailing regulations and the applicable tax treatment of the supplied services.",
+        "enabled":  true
+    },
+    {
+        "title":  "Acceptance of Terms",
+        "text":  "Acceptance of the estimate, written project confirmation or payment of the advance constitutes acceptance of the project terms communicated to the client, to the extent permitted by applicable law.",
+        "enabled":  true
+    }
+]
