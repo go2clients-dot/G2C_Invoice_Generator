@@ -6,3 +6,4 @@ tmp/
 !.env.example
 .dev.vars*
 sample-pdfs/
+*.secrets.json

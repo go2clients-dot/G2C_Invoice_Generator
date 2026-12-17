@@ -1,16 +1,53 @@
 {
-  "$schema":"./node_modules/wrangler/config-schema.json",
-  "name":"go2clients-billing",
-  "main":"worker/index.ts",
-  "compatibility_date":"2026-12-15",
-  "workers_dev":false,
-  "preview_urls":false,
-  "assets":{"directory":"./dist","binding":"ASSETS","not_found_handling":"single-page-application","run_worker_first":true},
-  "r2_buckets":[
-    {"binding":"ARCHIVE","bucket_name":"go2clients-invoices"},
-    {"binding":"CONFIG","bucket_name":"go2clients-billing-config"}
-  ],
-  "durable_objects":{"bindings":[{"name":"ISSUANCE","class_name":"InvoiceIssuance"},{"name":"AUTH","class_name":"BillingAuth"}]},
-  "migrations":[{"tag":"v1","new_sqlite_classes":["InvoiceIssuance"]},{"tag":"v2","new_sqlite_classes":["BillingAuth"]}],
-  "observability":{"enabled":false}
+	"$schema": "./node_modules/wrangler/config-schema.json",
+	"name": "go2clients-billing",
+	"main": "worker/index.ts",
+	"compatibility_date": "2026-12-15",
+	"workers_dev": false,
+	"preview_urls": false,
+	"assets": {
+		"directory": "./dist",
+		"binding": "ASSETS",
+		"not_found_handling": "single-page-application",
+		"run_worker_first": true
+	},
+	"r2_buckets": [
+		{
+			"binding": "ARCHIVE",
+			"bucket_name": "go2clients-invoices"
+		},
+		{
+			"binding": "CONFIG",
+			"bucket_name": "go2clients-billing-config"
+		}
+	],
+	"durable_objects": {
+		"bindings": [
+			{
+				"name": "ISSUANCE",
+				"class_name": "InvoiceIssuance"
+			},
+			{
+				"name": "AUTH",
+				"class_name": "BillingAuth"
+			}
+		]
+	},
+	"migrations": [
+		{
+			"tag": "v1",
+			"new_sqlite_classes": [
+				"InvoiceIssuance"
+			]
+		},
+		{
+			"tag": "v2",
+			"new_sqlite_classes": [
+				"BillingAuth"
+			]
+		}
+	],
+	"observability": {
+		"enabled": false
+	}
 }

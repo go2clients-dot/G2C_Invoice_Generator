@@ -17,9 +17,27 @@ With the official brand images in Company Settings, run `npm run sample:pdfs` fr
 
 ## Future production configuration
 
-After deployment approval, provision the Worker and its private R2 buckets on the billing HTTPS hostname. The Wrangler production configuration includes the existing invoice Durable Object and the SQLite-backed authentication Durable Object. Configure `APP_HOST` as the exact billing hostname and store `AUTH_EMAIL`, `AUTH_PASSWORD_HASH`, and `SESSION_SECRET` as Worker secrets through your approved Cloudflare workflow. Use Workers Paid for server-side PDF rendering. [Cloudflare Workers limits](https://developers.cloudflare.com/workers/platform/limits/)
+Prepare the production login from an interactive terminal with `npm run auth:prepare-production`. Enter the approved HTTPS hostname if known, the production email, and the production password twice. Both password entries are hidden. The command stages one JSON file locally and makes no Cloudflare requests. Use a distinct production password. The helper refuses to overwrite an existing file.
 
-For production credential rotation, generate a new verifier and independent session secret on a trusted machine, update the production secret set together, and validate a new login and rejection of the previous cookie. Keep the production secret set separate from local credentials.
+Windows stores the file at `%LOCALAPPDATA%\Go2clients\BillingProduction\go2clients-billing.secrets.json`. On other systems it is at `$XDG_CONFIG_HOME/Go2clients/BillingProduction/go2clients-billing.secrets.json` or `~/.config/Go2clients/BillingProduction/go2clients-billing.secrets.json`. The file contains the normalized email, a versioned PBKDF2-HMAC-SHA256 verifier with 600,000 iterations and a random 32-byte salt, and a separate random 32-byte session secret. When supplied, `APP_HOST` restricts the production Worker to that exact hostname. HTTPS is required even when the optional hostname is omitted. The local launcher reads its own credential file in `Go2clients/Billing`.
+
+After explicit deployment approval, follow this order.
+
+1. Confirm the target Cloudflare account, the HTTPS hostname, and a Workers plan suitable for PDF generation and authentication. Keep both R2 buckets private. [Cloudflare Workers limits](https://developers.cloudflare.com/workers/platform/limits/)
+2. Build the frontend. Deploy the Worker and the secrets in the same approved operation using Wrangler's `deploy --secrets-file` option. This avoids creating a reachable version ahead of its credentials. The command below is for Windows PowerShell. [Cloudflare secrets documentation](https://developers.cloudflare.com/workers/configuration/secrets/#secrets-on-deploy)
+
+   ```powershell
+   npm run build
+   if ($LASTEXITCODE -ne 0) { throw 'Production build failed' }
+   $billingSecrets = Join-Path $env:LOCALAPPDATA 'Go2clients/BillingProduction/go2clients-billing.secrets.json'
+   npx wrangler deploy --config wrangler.jsonc --secrets-file $billingSecrets
+   ```
+
+3. Verify the `v1` SQLite migration for `InvoiceIssuance` and the `v2` SQLite migration for `BillingAuth` in the deployment. Keep `workers.dev` and preview URLs disabled. Attach only the approved HTTPS hostname after the Worker and credential bindings are in place.
+4. Verify sign-in and logout, private API responses before sign-in, and access to Company Settings. Check whether the production settings bucket already contains the approved branding and policies. Load them through Company Settings if needed. Check the suggested invoice and estimate numbers without issuing a document. A new state in financial year 2026–27 starts at `G2C/INV/2627/015` and `G2C/EST/2627/001`.
+5. Remove the staged file after verifying the upload or retain it in your approved encrypted secret store. Keep it out of source control and shared folders.
+
+For an existing Worker, `wrangler secret put` and `wrangler secret bulk` can deploy a new version. Use an approved deployment to rotate the bindings together, then verify that an old session fails and the new credentials work. Without a valid email, password verifier, and session secret, the application rejects login and denies protected routes and APIs. [Wrangler secret commands](https://developers.cloudflare.com/workers/wrangler/commands/workers/#secret)
 
 ## What is stored
 
