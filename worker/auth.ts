@@ -1,5 +1,7 @@
 import { DurableObject } from 'cloudflare:workers'
-import { createHash, createHmac, pbkdf2Sync, randomBytes, timingSafeEqual } from 'node:crypto'
+import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto'
+import { pbkdf2 } from '@noble/hashes/pbkdf2.js'
+import { sha256 } from '@noble/hashes/sha2.js'
 import { Buffer } from 'node:buffer'
 import { isIP } from 'node:net'
 import { emailPattern, inactivityMs, normalizeEmail, sessionLifetimeMs } from '../shared/auth.ts'
@@ -71,7 +73,8 @@ export class BillingAuth extends DurableObject<Env> {
       const account=sql.exec<LoginCounter>("SELECT attempts,expires FROM login_limits WHERE key='account'").toArray()[0]
       const retry=Math.max(ip && ip.attempts>=5?ip.expires-now:0,account && account.attempts>=20?account.expires-now:0)
       if(retry)return {status:429 as const,retryAfter:Math.ceil(retry/1000)}
-      const candidate=pbkdf2Sync(password,Buffer.from(config.salt,'hex'),600_000,32,'sha256')
+      // Cloudflare's native PBKDF2 caps iterations at 100,000. Preserve the existing 600,000-iteration verifier.
+      const candidate=pbkdf2(sha256,Buffer.from(password,'utf8'),Buffer.from(config.salt,'hex'),{c:600_000,dkLen:32})
       const passwordMatches=timingSafeEqual(candidate,Buffer.from(config.expected,'hex'))
       const emailMatches=timingSafeEqual(credentialDigest(email),credentialDigest(config.email))
       if(!passwordMatches || !emailMatches){
