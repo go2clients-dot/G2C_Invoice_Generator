@@ -47,9 +47,7 @@ test('real A4 PDF has selectable rupees, dedicated terms, and signed and draft m
     assert.match(first,/\+91 99999 99999/)
     assert.doesNotMatch(first,/PRODUCT INFORMATION/)
     assert.match(first,/Website Design and\s+Development/)
-    assert.doesNotMatch(first,/SAC Code/)
-    if(kind==='invoice')assert.match(first,/Development\s+SAC 998314/)
-    else assert.doesNotMatch(first,/SAC 998314/)
+    assert.doesNotMatch(first,/\b(?:SAC|HSN)\b|998314/)
     assert.doesNotMatch(first,/Customer GSTIN|Delivery address|Shipping address|GST treatment|HSN/i)
     assert.match(first,/₹\s*23,600\.00/)
     assert.match(first,/Founder, Go2clients/)
@@ -156,13 +154,18 @@ test('signed invoice review omits tax particulars while official interstate PDFs
 test('an estimate ends at the GST-inclusive Grand Total and does not calculate a payment',async()=>{
   const data=fixture('estimate')
   data.details.recipient.phone='(90000) 00000'
-  data.lines=[{...lineFixture,name:'Unclassified bespoke service',rate:'400000'}]
+  data.lines=[{...lineFixture,name:'G2C_Constructions Standard_Plan',rate:'400000'}]
   data.totals=calculate(data.lines,data.details,data.company.gstin)
   const pdf=await getDocument({data:await renderDocument(data,assets)}).promise
   const billing=await asText(await pdf.getPage(1))
   assert.match(billing,/\+91 90000 00000/)
   assert.match(billing,/Grand Total\s+₹\s*4,72,000\.00\s+Amount in Words:\s*Rupees Four Lakh Seventy-Two Thousand Only\./)
-  assert.doesNotMatch(billing,/2,36,000|estimated remaining payment|balance payable|\bSAC\b/i)
+  assert.match(billing,/G2C_Constructions\s+Standard_Plan/)
+  assert.doesNotMatch(billing,/2,36,000|estimated remaining payment|balance payable|\b(?:SAC|HSN)\b/i)
   await pdf.destroy()
-  await assert.rejects(()=>renderDocument({...data,kind:'invoice'},assets),/Separate tax review/)
+  const invoice=await getDocument({data:await renderDocument({...data,kind:'invoice'},assets)}).promise
+  const issued=await asText(await invoice.getPage(1))
+  assert.match(issued,/G2C_Constructions\s+Standard_Plan/)
+  assert.doesNotMatch(issued,/\b(?:SAC|HSN)\b|998314/)
+  await invoice.destroy()
 })

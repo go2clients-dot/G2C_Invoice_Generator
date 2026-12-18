@@ -1,11 +1,12 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { randomUUID } from 'node:crypto'
-import { signedCookie } from './auth-fixture.ts'
+import { createHash, randomUUID } from 'node:crypto'
+import { credentials, signedCookie } from './auth-fixture.ts'
 import { localRuntime } from './local-runtime.ts'
 import { formFixture, testBranding } from './fixtures.ts'
 import { brandingKey, defaultCompany } from '../worker/config.ts'
 import { invoiceNumber, invoiceYear } from '../shared/invoice-number.ts'
+import { documentSchema } from '../shared/forms.ts'
 
 test('local workerd issues and retrieves PDFs with SQLite Durable Objects and private R2',async t=>{
   const runtime=await localRuntime()
@@ -53,11 +54,8 @@ test('local workerd issues and retrieves PDFs with SQLite Durable Objects and pr
   const review=await send('/api/invoices/generate','POST',{form:{...formFixture(),supply_state:'review'},attempt:newAttempt(),invoiceNumber:numberFor(15)})
   assert.equal(review.status,422)
   assert.match(await review.text(),/separate tax review/)
-  const unknown={...formFixture(date),lines:[{...formFixture(date).lines[0],name:'Unclassified digital service',sac:'998314'}]}
-  const blocked=await issue(unknown)
-  assert.equal(blocked.status,422)
-  assert.match(await blocked.text(),/Separate tax review/)
-  const allowed=await estimatePreview(unknown)
+  const packageForm={...formFixture(date),lines:[{...formFixture(date).lines[0],name:'G2C_Constructions Standard_Plan'}]}
+  const allowed=await estimatePreview(packageForm)
   assert.equal(allowed.status,200)
   assert.equal(await suggested(),numberFor(15))
   const estimateWithGstin=await estimatePreview({...formFixture(date),supply_state:'29',recipient:{...formFixture(date).recipient,gstin:' 29aaaaa0000a1zy '}})
@@ -77,16 +75,16 @@ test('local workerd issues and retrieves PDFs with SQLite Durable Objects and pr
     assert.equal((await finalizeEstimate(formFixture(date),newAttempt(),invalidNumber)).status,422)
   }
   const estimateAttempts=[newAttempt(),newAttempt()]
-  const estimateReplies=await Promise.all(estimateAttempts.map(attempt=>finalizeEstimate(formFixture(date),attempt)))
+  const estimateReplies=await Promise.all(estimateAttempts.map(attempt=>finalizeEstimate(packageForm,attempt)))
   assert.deepEqual(estimateReplies.map(reply=>reply.status).sort(),[200,409])
   const finalizedIndex=estimateReplies.findIndex(reply=>reply.ok)
   const estimate=estimateReplies[finalizedIndex]
   assert.match(estimate.headers.get('Content-Disposition')!,/Go2clients_Estimate_G2C-EST-2627-001\.pdf/)
   const estimateBytes=Buffer.from(await estimate.arrayBuffer())
-  const retry=await finalizeEstimate(formFixture(date),estimateAttempts[finalizedIndex])
+  const estimateConflict=await estimateReplies[1-finalizedIndex].json<{error:string;nextNumber:string}>()
+  const retry=await finalizeEstimate(packageForm,estimateAttempts[finalizedIndex])
   assert.equal(retry.status,200,await retry.clone().text().then(value=>value.slice(0,160)))
   assert.deepEqual(Buffer.from(await retry.arrayBuffer()),estimateBytes)
-  const estimateConflict=await estimateReplies[1-finalizedIndex].json<{error:string;nextNumber:string}>()
   assert.match(estimateConflict.error,/estimate number has already been used/)
   assert.equal(estimateConflict.nextNumber,'G2C/EST/2627/002')
   assert.equal((await finalizeEstimate(formFixture(date),newAttempt(),estimateConflict.nextNumber)).status,200)
@@ -175,4 +173,41 @@ test('local workerd issues and retrieves PDFs with SQLite Durable Objects and pr
   const retrieved=await archive.list({include:['customMetadata']})
   assert.ok(retrieved.objects.every(object=>Object.keys(object.customMetadata??{}).sort().join(',')==='customer,date,number'))
   assert.deepEqual((await config.list()).objects.map(row=>row.key).sort(),['config/company-settings.json','config/terms-and-conditions.json'])
+
+  const invoiceCase=formFixture(date)
+  for(const rate of ['49999.99','50000','50000.01']){
+    for(const gstin of ['', '29AAAAA0000A1ZY']){
+      const form={...invoiceCase,recipient:{...invoiceCase.recipient,gstin},lines:[{
+        ...invoiceCase.lines[0],rate,name:gstin?'Bespoke Support / Phase + 2':'G2C_Constructions Standard_Plan'
+      }]}
+      const number=await suggested()
+      assert.ok(number)
+      const issued=await issue(form,newAttempt(),number)
+      assert.equal(issued.status,200,await issued.clone().text().then(value=>value.slice(0,160)))
+      assert.match(issued.headers.get('Content-Disposition')!,/attachment/)
+      const pdf=Buffer.from(await issued.arrayBuffer())
+      assert.equal(pdf.subarray(0,5).toString(),'%PDF-')
+      const downloaded=await fetchApi('/api/invoices/'+number.replaceAll('/','-')+'/download')
+      assert.deepEqual(Buffer.from(await downloaded.arrayBuffer()),pdf)
+      assert.equal(await suggested(),numberFor(Number(number.slice(-3))+1))
+    }
+  }
+
+  const legacyNumber=await suggested()
+  assert.ok(legacyNumber)
+  const parsed=documentSchema.parse(invoiceCase)
+  const legacyForm={...parsed,lines:parsed.lines.map(({name,description,...amounts})=>({name,description,sac:'998314',...amounts}))}
+  const legacyAttempt=newAttempt()
+  const sha256=(data:string|Buffer)=>createHash('sha256').update(data).digest('hex')
+  const ns=await runtime.getDurableObjectNamespace('ISSUANCE')
+  const actor=ns.get(ns.idFromName('go2clients-invoices')) as unknown as {
+    seedLegacyAttempt(id:string,number:string,fingerprint:string,digest:string):Promise<void>
+  }
+  const legacyKey='invoices/2026-2027/'+legacyNumber.replaceAll('/','-')+'.pdf'
+  await archive.put(legacyKey,bytes)
+  await actor.seedLegacyAttempt(legacyAttempt,legacyNumber,sha256(JSON.stringify([credentials.email,legacyForm])),sha256(bytes))
+  const recovered=await send('/api/invoices/generate','POST',{form:legacyForm,attempt:legacyAttempt})
+  assert.equal(recovered.status,200,await recovered.clone().text().then(value=>value.slice(0,160)))
+  assert.deepEqual(Buffer.from(await recovered.arrayBuffer()),bytes)
+  assert.deepEqual(Buffer.from(await (await archive.get(legacyKey))!.arrayBuffer()),bytes)
 })

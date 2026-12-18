@@ -2,7 +2,6 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { companySchema, documentAmounts, documentSchema } from '../shared/forms.ts'
 import { normalizePhone, validPhone } from '../shared/phone.ts'
-import { officialServiceCode } from '../shared/services.ts'
 import { defaultCompany } from '../worker/config.ts'
 import { formFixture } from './fixtures.ts'
 
@@ -24,24 +23,21 @@ test('domestic forms reject obsolete overrides and route exceptional cases to re
   assert.ok(!documentSchema.safeParse({...form,treatment:'reverse'}).success)
   assert.ok(!documentSchema.safeParse({...form,delivery_address:'An obsolete address'}).success)
   assert.ok(!documentSchema.safeParse({...form,lines:[{...form.lines[0],gst:'0'}]}).success)
-  const large={...form,lines:[{...form.lines[0],rate:'50000'}]}
-  assert.throws(()=>documentAmounts(large,'invoice',defaultCompany.gstin,true),/recipient address particulars/)
-  assert.equal(documentAmounts(large,'estimate',defaultCompany.gstin,true).totals.total,5900000)
-  assert.equal(documentAmounts({...large,recipient:{...form.recipient,gstin:'29AAAAA0000A1ZY'}},'invoice',defaultCompany.gstin,true).totals.total,5900000)
 })
 
-test('verified service classifications are required only for official issuance',()=>{
+test('custom invoice names and amounts around ₹50,000 work with or without a recipient GSTIN',()=>{
   const form=formFixture()
-  assert.equal(officialServiceCode(' web Application Development '),'998314')
-  assert.equal(officialServiceCode('IT Technical Support'),'998313')
-  assert.equal(officialServiceCode('Web and Cloud Hosting'),'998315')
   assert.ok(!documentSchema.safeParse({...form,lines:[{...form.lines[0],sac:'998319'}]}).success)
-  const unclassified={...form,lines:[{...form.lines[0],name:'Software Subscriptions'}]}
-  assert.ok(documentSchema.safeParse(unclassified).success)
-  assert.equal(documentAmounts(unclassified,'estimate',defaultCompany.gstin,true).totals.total,2360000)
-  assert.equal(documentAmounts(unclassified,'invoice',defaultCompany.gstin).totals.total,2360000)
-  assert.throws(()=>documentAmounts(unclassified,'invoice',defaultCompany.gstin,true),/Separate tax review.*Software Subscriptions/)
-  assert.equal(documentAmounts(form,'invoice',defaultCompany.gstin,true).received,1180000)
+  for(const [rate,taxable,total] of [['49999.99',4999999,5899999],['50000',5000000,5900000],['50000.01',5000001,5900001]] as const){
+    for(const gstin of [undefined,'','29AAAAA0000A1ZY']){
+      const name=gstin?'Bespoke Support / Phase + 2':'G2C_Constructions Standard_Plan'
+      const parsed=documentSchema.parse({...form,recipient:{...form.recipient,gstin},lines:[{...form.lines[0],name,rate}]})
+      assert.equal(parsed.lines[0].name,name)
+      const amounts=documentAmounts(parsed,'invoice',defaultCompany.gstin,true)
+      assert.deepEqual([amounts.totals.taxable,amounts.totals.total,amounts.received],[taxable,total,1180000])
+      assert.equal(documentAmounts(parsed,'estimate',defaultCompany.gstin,true).totals.total,total)
+    }
+  }
 })
 test('document forms require a valid issue date and exclude retired fields',()=>{
   const invoice=formFixture()

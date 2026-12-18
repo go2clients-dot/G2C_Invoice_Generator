@@ -1,7 +1,6 @@
 import { z } from 'zod'
 import { calculate, decimal, financialYear, isDomesticSupplyState, taxReviewMessage, today, validGstin } from './domain.ts'
 import { normalizePhone, validPhone } from './phone.ts'
-import { officialServiceCode } from './services.ts'
 import type { Kind } from './domain.ts'
 
 const required = (name:string,max:number) => z.string().trim().min(1,name+' is required.').max(max)
@@ -49,12 +48,8 @@ export function documentAmounts(form:DocumentForm,kind:Kind,supplierGstin:string
   const received=kind==='invoice'?Number(decimal(form.received,2,13)):0
   if(received>totals.total)throw new Error('Advance Amount Received cannot exceed the grand total.')
   if(final && form.document_date>today())throw new Error('The document date cannot be in the future.')
-  if(final && kind==='invoice'){
-    if(financialYear(form.document_date)<2000)throw new Error('Choose an invoice date on or after 01/04/2000.')
-    form.lines.forEach(service=>officialServiceCode(service.name))
-    if(!form.recipient.gstin && totals.taxable>=5000000){
-      throw new Error('Separate tax review is required for unregistered recipients when taxable value is ₹50,000 or more. Verify the applicable recipient address particulars before issuing.')
-    }
+  if(final && kind==='invoice' && financialYear(form.document_date)<2000){
+    throw new Error('Choose an invoice date on or after 01/04/2000.')
   }
   return {totals,received}
 }

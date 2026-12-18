@@ -9,7 +9,7 @@ import { HttpError } from './http.ts'
 
 export const requestLimit=650_000
 export function validateForm(input:unknown,kind:Kind){
-  // A form open before the update can still submit its retired product fields.
+  // Older open forms may still submit retired fields.
   const form=input && typeof input==='object' && !Array.isArray(input) ? {...input} : input
   if(form && typeof form==='object' && !Array.isArray(form)){
     Reflect.deleteProperty(form,'product_name')
@@ -60,7 +60,7 @@ export async function makePdf(prepared:Prepared,number:string,layout:'official'|
     throw new HttpError(503,'The PDF could not be rendered. Verify the uploaded branding and document fields.')
   }
 }
-/** Reconstruct the previous request fingerprint for recovery during the retry window. */
+/** Reconstruct a legacy request fingerprint for recovery of an existing issuance attempt. */
 export function previousInvoiceForm(form:DocumentForm,input:unknown){
   const raw=input as {recipient?:{phone?:unknown};lines?:{sac?:unknown}[]}|null
   const phone=raw?.recipient?.phone

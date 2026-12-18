@@ -4,7 +4,6 @@ import fontkit from '@pdf-lib/fontkit'
 import { fontData } from './pdf-fonts.ts'
 import { amountWords, decimal, displayDate, money, standardGstRate, states, summary, tableMoney } from './domain.ts'
 import { normalizePhone } from './phone.ts'
-import { officialServiceCode } from './services.ts'
 import type { Snapshot } from './domain.ts'
 
 const A4: [number,number] = [595.28,841.89]
@@ -177,9 +176,8 @@ export async function renderDocument(data: Snapshot, assets: AssetBytes, layout:
   data.lines.forEach((item,index) => {
     const amounts = data.totals.lines[index]
     const nameLines = wrapped(item.name,descriptionWidth,9,bold)
-    const classification = officialInvoice ? ['SAC '+officialServiceCode(item.name)] : []
     const parts = [
-      [String(index+1)], [...nameLines, ...classification, ...(item.description ? wrapped(item.description,descriptionWidth,9) : []), ...(amounts.discount ? ['Discount '+tableMoney(amounts.discount)] : [])],
+      [String(index+1)], [...nameLines, ...(item.description ? wrapped(item.description,descriptionWidth,9) : []), ...(amounts.discount ? ['Discount '+tableMoney(amounts.discount)] : [])],
       wrapped(item.quantity,columns[2]-10,8),
       [tableMoney(Number(decimal(item.rate)))], [tableMoney(amounts.taxable)],
       [standardGstRate+'%'], [tableMoney(amounts.total)]

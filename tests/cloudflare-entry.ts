@@ -4,6 +4,10 @@ import { InvoiceIssuance as RealIssuance } from '../worker/issuance.ts'
 import type { Env } from '../worker/config.ts'
 
 export class InvoiceIssuance extends RealIssuance {
+  seedLegacyAttempt(id:string,number:string,fingerprint:string,digest:string){
+    this.ctx.storage.sql.exec('INSERT INTO attempts VALUES (?,?,?,?,?)',id,fingerprint,number,JSON.stringify([digest]),Date.now()+60_000)
+  }
+
   constructor(ctx:DurableObjectState,env:Env){
     super(ctx,{...env,ARCHIVE:new Proxy(env.ARCHIVE,{
       get(target,property){

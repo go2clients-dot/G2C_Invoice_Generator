@@ -12,7 +12,6 @@ import { ApiError, errorText, finalizePdf, nextDocumentNumber, previewPdf } from
 import type { PdfFile } from './api'
 import { PdfPreview } from './pdf-preview'
 import { printPdf } from './print'
-import { serviceNames } from '../shared/services.ts'
 import { phoneFieldProps } from './phone-field'
 import { Button, Callout, Empty, Field, Intro, Panel, saveBlob, StateOptions, useUnsaved } from './ui'
 import { useWorkspace } from './workspace'
@@ -213,7 +212,6 @@ export function DocumentPage({kind}:{kind:Kind}){
           </div></Panel>
           <Panel title="Service Details" action={<Button className="small" onClick={()=>items.append(blankLine())} disabled={items.fields.length>=100}><Plus size={15}/>Add Service</Button>}>
             <div className="panel-content stack">
-              <datalist id="services">{serviceNames.map(name=><option key={name} value={name}/>)}</datalist>
               {items.fields.map((item,index)=>{
                 const service=values.lines[index]
                 const fieldErrors=errors.lines?.[index]
@@ -226,7 +224,7 @@ export function DocumentPage({kind}:{kind:Kind}){
                     <Button variant="plain" aria-label={'Remove Service '+(index+1)} disabled={items.fields.length===1} onClick={()=>items.remove(index)}><Trash2 size={16}/></Button>
                   </div></div>
                   <Field label="Service Name" error={fieldErrors?.name?.message}>
-                    <input required list="services" placeholder="Search or enter a service" {...register(`lines.${index}.name`)}/>
+                    <input required placeholder="Enter a service" {...register(`lines.${index}.name`)}/>
                   </Field>
                   <Field label="Service Description (Optional)" error={fieldErrors?.description?.message}><textarea rows={2} {...register(`lines.${index}.description`)}/></Field>
                   <div className="form-grid line-fields">
